@@ -164,6 +164,8 @@ final class Concerns
             if ((int) $m['id'] === $newId || !isset($assignees[$m['id']])) {
                 continue;
             }
+            Notifications::toHolder((int) $m['id'], 'related', 'Same problem reported again: ' . $m['reference'],
+                sprintf('%s "%s" was linked to it. About %d students are affected in total.', $new['reference'], $new['title'], $total));
             self::systemNote((int) $m['id'], 'internal', sprintf(
                 'A related report was linked to this concern: %s "%s". Students affected across all linked reports: about %d.',
                 $new['reference'], $new['title'], $total
@@ -272,6 +274,7 @@ final class Concerns
         }
         $overridden = $top !== null && $top !== $delegateId;
 
+        $previousHolder = Notifications::holderOf((int) $concern['id']);
         $assignmentId = Db::transaction(static function () use ($concern, $delegateId, $by, $score, $overridden) {
             Db::run("UPDATE assignments SET status = 'reassigned' WHERE concern_id = ? AND status = 'active'", [$concern['id']]);
             $id = Db::insert('assignments', [
@@ -290,6 +293,16 @@ final class Concerns
             Auth::audit($by['id'], 'assign', 'concern', (int) $concern['id']);
             return $id;
         });
+
+        $newHolder = (int) Db::value('SELECT user_id FROM delegates WHERE id = ?', [$delegateId]);
+        if ($previousHolder !== null && $previousHolder !== $newHolder) {
+            Notifications::toUser($previousHolder, 'reassigned', 'Concern reassigned: ' . $concern['reference'],
+                Notifications::label($concern) . ' was handed to another delegate. You no longer need to act on it.', '/staff/');
+        }
+        if ($previousHolder !== $newHolder) {
+            Notifications::toUser($newHolder, 'assigned', 'New concern assigned to you: ' . $concern['reference'],
+                Notifications::label($concern) . ' – assigned by ' . $by['full_name'] . '. Open your dashboard to respond.', '/staff/');
+        }
 
         return ['assignment_id' => $assignmentId, 'was_overridden' => $overridden, 'recommended_score' => $score];
     }
@@ -327,6 +340,15 @@ final class Concerns
                 Db::run('UPDATE concerns SET is_overdue = TRUE WHERE id = ?', [$id]);
                 // Q24: the student is told about the delay, not left guessing.
                 self::systemNote($id, 'private', 'This concern is taking longer than expected. It has been marked overdue and escalated to the Guild President.');
+            }
+            $concern['priority_level'] = $level;
+            if ($action === 'reminder') {
+                Notifications::toHolder($id, 'reminder', 'Reminder: ' . $concern['reference'] . ' is waiting',
+                    Notifications::label($concern) . sprintf(' has been open %.0fh. Please update the student.', $hours));
+            } else {
+                $body = Notifications::label($concern) . sprintf(' is overdue after %.0fh and has been escalated.', $hours);
+                Notifications::toHolder($id, 'escalation', 'Overdue: ' . $concern['reference'], $body);
+                Notifications::toLeaders('escalation', 'Escalated: ' . $concern['reference'], $body);
             }
             $fired[] = ['concern' => $concern['reference'], 'type' => $action, 'reason' => $reason];
         }

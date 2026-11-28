@@ -11,6 +11,7 @@ use SyncCampus\HttpError;
 use SyncCampus\Request;
 use SyncCampus\Response;
 use SyncCampus\Service\Concerns;
+use SyncCampus\Service\Notifications;
 use SyncCampus\Throttle;
 use SyncCampus\Time;
 
@@ -76,6 +77,12 @@ final class StudentController
             'is_public' => $in->bool('is_public'),
         ]);
 
+        // Urgent concerns reach the President and Vice straight away instead of waiting in the queue.
+        if (in_array($concern['priority_level'], ['Critical', 'High'], true)) {
+            Notifications::toLeaders('new_urgent', 'New ' . $concern['priority_level'] . ' concern: ' . $concern['reference'],
+                sprintf('"%s" (%s, %s). Assign a delegate from the priority queue.', $concern['title'], $concern['category'], $concern['campus'] ?: 'campus not given'));
+        }
+
         return Response::created([
             'reference' => $concern['reference'],
             'access_code' => $code,
@@ -120,7 +127,10 @@ final class StudentController
         if ($concern['status'] === 'closed') {
             throw new HttpError(400, 'This concern is closed. Submit a new concern if the problem has come back.');
         }
-        $this->studentNote((int) $concern['id'], $in->text('message', 'Message', 2, 3000));
+        $message = $in->text('message', 'Message', 2, 3000);
+        $this->studentNote((int) $concern['id'], $message);
+        Notifications::toHolder((int) $concern['id'], 'student_reply', 'The student replied on ' . $concern['reference'],
+            '"' . mb_strimwidth($message, 0, 160, '…') . '"');
         return ['ok' => true];
     }
 
@@ -159,6 +169,14 @@ final class StudentController
             }
         });
         Concerns::rescore(Concerns::find((int) $concern['id']));
+
+        if ($resolved) {
+            Notifications::toHolder((int) $concern['id'], 'closed', 'The student confirmed ' . $concern['reference'] . ' is fixed',
+                $rating === null ? 'The concern is now closed.' : "The concern is now closed. Rating: $rating/5.");
+        } else {
+            Notifications::toHolder((int) $concern['id'], 'reopened', 'The student reopened ' . $concern['reference'],
+                'They say the problem is still there.' . ($comment !== '' ? ' "' . mb_strimwidth($comment, 0, 160, '…') . '"' : ''));
+        }
 
         return ['status' => $resolved ? 'closed' : 'in_progress'];
     }

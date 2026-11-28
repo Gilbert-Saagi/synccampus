@@ -21,6 +21,15 @@
     </div>
   </aside>
   <div class="ws-main">
+    <header class="top ws-topbar">
+      <nav>
+        <a href="/staff/">Dashboard</a>
+        <a href="/staff/workspace.html" class="active">Guild workspace</a>
+        <span id="bellSlot"></span>
+        <span id="who" class="who"></span>
+        <button class="link" id="logout" type="button">Sign out</button>
+      </nav>
+    </header>
     <header class="ws-top">
       <div><h1 id="wsTitle">Overview</h1><p id="wsSub" class="muted"></p></div>
       <div class="ws-top-right"><div id="wsActions" class="ws-actions"></div><span id="wsUser" class="ws-user"></span></div>
@@ -30,5 +39,5 @@
 </div>
 
 <dialog id="wsDialog" class="ws-dialog"></dialog>
-<script src="/js/common.js"></script><script src="/js/workspace.js"></script>
+<script src="/js/common.js"></script><script src="/js/notify.js"></script><script src="/js/workspace.js"></script>
 </body></html>

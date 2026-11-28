@@ -263,6 +263,20 @@ CREATE TABLE IF NOT EXISTS device_links (
     FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- In-app notifications for staff: assignments, reminders, escalations, student replies.
+CREATE TABLE IF NOT EXISTS notifications (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    kind VARCHAR(30) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    body VARCHAR(500) NOT NULL DEFAULT '',
+    link VARCHAR(300) NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL,
+    read_at DATETIME NULL,
+    INDEX ix_notifications_user_read (user_id, read_at),
+    FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 INSERT IGNORE INTO categories (name, base_severity, is_sensitive) VALUES
     ('Academic issues', 0.60, FALSE),
     ('Examinations', 0.80, FALSE),

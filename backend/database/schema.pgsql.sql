@@ -241,6 +241,19 @@ CREATE TABLE IF NOT EXISTS device_links (
     used_at TIMESTAMP
 );
 
+-- In-app notifications for staff: assignments, reminders, escalations, student replies.
+CREATE TABLE IF NOT EXISTS notifications (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    kind VARCHAR(30) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    body VARCHAR(500) NOT NULL DEFAULT '',
+    link VARCHAR(300) NOT NULL DEFAULT '',
+    created_at TIMESTAMP NOT NULL,
+    read_at TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_notifications_user_read ON notifications (user_id, read_at);
+
 INSERT INTO categories (name, base_severity, is_sensitive) VALUES
     ('Academic issues', 0.60, FALSE),
     ('Examinations', 0.80, FALSE),

@@ -6,6 +6,7 @@ use SyncCampus\Controller\AuthController;
 use SyncCampus\Controller\CommunityController;
 use SyncCampus\Controller\DelegateController;
 use SyncCampus\Controller\LeaderController;
+use SyncCampus\Controller\NotificationController;
 use SyncCampus\Controller\StudentController;
 use SyncCampus\Controller\WorkspaceController;
 use SyncCampus\Router;
@@ -95,5 +96,9 @@ $router->post('/workspace/projects/{id}/tasks', [WorkspaceController::class, 'ad
 $router->patch('/workspace/tasks/{id}', [WorkspaceController::class, 'updateTask']);
 $router->get('/staff/messages', [WorkspaceController::class, 'messages']);
 $router->post('/staff/messages', [WorkspaceController::class, 'postMessage']);
+
+// Notification bell (all Guild staff)
+$router->get('/notifications', [NotificationController::class, 'list']);
+$router->post('/notifications/read', [NotificationController::class, 'markRead']);
 
 return $router;

@@ -14,6 +14,7 @@ initPortal({
       return;
     }
     $("#workspaceLink").classList.remove("hide");
+    startBell({ mount: $("#bellSlot"), getToken: () => token, userId: account.id });
     if (account.role === "delegate") await delegateView();
     else await leaderView();
   },

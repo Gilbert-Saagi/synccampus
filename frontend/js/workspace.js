@@ -42,6 +42,35 @@ const VIEWS = [
 
 let me = null;
 let isLeader = false;
+let myAssigned = null; // a delegate's open and not-yet-opened concerns, from the notification poll
+
+const WS_ROLE_LABELS = { president: "Guild President", vice_guild: "Vice Guild President", delegate: "Minister / GRC", admin: "System admin" };
+
+// The same account switcher and sign-out as the dashboard, sharing its saved accounts.
+function setupTopbar() {
+  const KEY = "saagi_accounts_staff";
+  let accounts = [];
+  try { accounts = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+  if (!accounts.some((a) => a.token === token)) accounts.unshift({ token, name: me.name, role: me.role, email: me.email });
+  $("#who").innerHTML = `<select id="accountSwitch" aria-label="Signed-in account">
+      ${accounts.map((a) => `<option value="${esc(a.token)}"${a.token === token ? " selected" : ""}>${esc(a.name)} · ${esc(WS_ROLE_LABELS[a.role] || a.role)}</option>`).join("")}
+      <option value="__add">+ Add another account</option></select>`;
+  $("#accountSwitch").onchange = (e) => {
+    if (e.target.value === "__add") { location.href = "/staff/"; return; }
+    try { localStorage.setItem("saagi_token_staff", e.target.value); } catch {}
+    location.reload();
+  };
+  $("#logout").onclick = async () => {
+    await call("/auth/logout", { method: "POST" }).catch(() => {});
+    const rest = accounts.filter((a) => a.token !== token);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(rest));
+      if (rest[0]) localStorage.setItem("saagi_token_staff", rest[0].token);
+      else localStorage.removeItem("saagi_token_staff");
+    } catch {}
+    location.href = rest[0] ? "/staff/workspace.html" : "/staff/";
+  };
+}
 let data = {};
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
@@ -59,7 +88,20 @@ async function boot() {
   isLeader = me.role === "president" || me.role === "vice_guild";
   $("#workspaceLogin").classList.add("hide");
   $("#workspace").classList.remove("hide");
-  $("#wsUser").innerHTML = `<span class="ws-avatar">${esc(initials(me.name))}</span><span>${esc(me.name)}</span>`;
+  $("#wsUser").classList.add("hide"); // the account switcher in the top bar shows who is signed in
+  setupTopbar();
+  startBell({
+    mount: $("#bellSlot"),
+    getToken: () => token,
+    userId: me.id,
+    onUpdate: (result) => {
+      if (isLeader) return;
+      const next = { open: result.assigned_open || 0, unseen: result.assigned_unseen || 0 };
+      const changed = JSON.stringify(next) !== JSON.stringify(myAssigned);
+      myAssigned = next;
+      if (changed && data.items && currentView().id === "overview") show();
+    },
+  });
   renderNav();
   await reload();
   // Switching section closes any open form first.
@@ -218,7 +260,13 @@ const RENDER = {
     }) : [];
     const suggestionRows = isLeader ? SUGGESTION_STATES.map((s) => ({ label: s[0].toUpperCase() + s.slice(1), value: data.suggestions.filter((x) => x.status === s).length })) : [];
 
-    return `<div class="ws-tiles">${tiles.map(([ic, label, value, href]) => `<a class="ws-tile" href="${href}">
+    const mine = !isLeader && myAssigned && myAssigned.open
+      ? `<div class="ws-mine"><span><b>${myAssigned.open} concern${myAssigned.open === 1 ? " is" : "s are"} assigned to you</b>${myAssigned.unseen
+          ? ` · <b class="ws-mine-new">${myAssigned.unseen} not opened yet</b>` : ""}<br><small class="muted">Students are waiting for your reply on the concern dashboard.</small></span>
+          <a class="btn" href="/staff/">Open my concerns</a></div>`
+      : "";
+
+    return `${mine}<div class="ws-tiles">${tiles.map(([ic, label, value, href]) => `<a class="ws-tile" href="${href}">
         <span class="ws-tile-icon">${icon(ic)}</span><span><small>${label}</small><b>${value}</b></span></a>`).join("")}</div>
       <div class="ws-grid">
         <section class="ws-card"><h2>Task progress</h2><p class="sub">All project tasks by status</p>${donut(taskParts, "tasks")}</section>

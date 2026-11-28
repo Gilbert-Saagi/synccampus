@@ -8,6 +8,7 @@ use SyncCampus\Db;
 use SyncCampus\HttpError;
 use SyncCampus\Request;
 use SyncCampus\Response;
+use SyncCampus\Service\Notifications;
 use SyncCampus\Time;
 
 /**
@@ -84,6 +85,12 @@ final class WorkspaceController
             'created_at' => Time::now(),
         ]);
         Auth::audit($user['id'], 'create_project_task', 'project_task', $id);
+        if ($assignee !== null && $assignee !== $user['id']) {
+            $projectTitle = (string) Db::value('SELECT title FROM workspace_items WHERE id = ?', [$project['id']]);
+            Notifications::toUser($assignee, 'task', 'New task for you in "' . $projectTitle . '"',
+                Db::value('SELECT title FROM project_tasks WHERE id = ?', [$id]) . ' – from ' . $user['full_name'] . '.',
+                '/staff/workspace.html#projects');
+        }
         return Response::created(['id' => $id]);
     }
 
