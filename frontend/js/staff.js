@@ -23,9 +23,9 @@ initPortal({
 /* ---------- Guild President / Vice ---------- */
 
 async function leaderView() {
-  const [stats, queue, delegates, escalations, handovers, performance] = await Promise.all([
+  const [stats, queue, delegates, escalations, handovers, performance, trends] = await Promise.all([
     call("/leader/analytics"), call("/leader/queue"), call("/leader/workload"), call("/leader/escalations"), call("/leader/handover"),
-    call("/leader/performance"),
+    call("/leader/performance"), call("/leader/trends"),
   ]);
   workload = delegates;
   const maxCategory = Math.max(1, ...Object.values(stats.by_category));
@@ -55,6 +55,11 @@ async function leaderView() {
       <div class="card"><h2>Concerns by category</h2><p class="sub">All time</p>
         ${Object.entries(stats.by_category).map(([name, n]) => `<div class="meter"><div class="meter-label"><span>${esc(name)}</span><b>${n}</b></div>
           <div class="bar"><i style="width:${(n / maxCategory) * 100}%"></i></div></div>`).join("") || '<p class="muted">No data yet.</p>'}</div>
+    </div>
+
+    <div class="grid2">
+      ${trendCard("Monthly trend", "Concerns submitted in the last six months", recentMonths(trends.monthly))}
+      ${trendCard("Concerns by campus", "All submissions, grouped by campus", trends.by_campus.map((r) => ({ label: r.campus, value: r.count })))}
     </div>
 
     ${performanceCard(performance)}
@@ -125,6 +130,22 @@ function workloadBar(w) {
   const colour = ratio > 0.8 ? "var(--red)" : ratio > 0.5 ? "var(--amber)" : "var(--green)";
   return `<div class="meter"><div class="meter-label"><b>${esc(w.name)}</b><span class="muted">${esc(w.portfolio)} · ${w.open}/${w.max}</span></div>
     <div class="bar"><i style="width:${Math.min(100, ratio * 100)}%;background:${colour}"></i></div></div>`;
+}
+
+function recentMonths(rows) {
+  const counts = new Map(rows.map((r) => [r.month, r.count]));
+  return Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i));
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return { label: d.toLocaleDateString(undefined, { month: "short", year: "numeric" }), value: counts.get(key) || 0 };
+  });
+}
+
+function trendCard(title, subtitle, rows) {
+  const peak = Math.max(1, ...rows.map((r) => r.value));
+  return `<div class="card"><h2>${esc(title)}</h2><p class="sub">${esc(subtitle)}</p>
+    ${rows.length ? rows.map((r) => `<div class="meter"><div class="meter-label"><span>${esc(r.label)}</span><b>${r.value}</b></div>
+      <div class="bar"><i style="width:${(r.value / peak) * 100}%"></i></div></div>`).join("") : '<p class="muted">No data yet.</p>'}</div>`;
 }
 
 async function explain(details) {
