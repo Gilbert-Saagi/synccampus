@@ -24,7 +24,8 @@ final class DelegateController
         Auth::audit($user['id'], 'view_assigned', 'concern');
 
         $concerns = Concerns::where(
-            "c.id IN (SELECT concern_id FROM assignments WHERE delegate_id = ? AND status = 'active')",
+            "(c.id IN (SELECT concern_id FROM assignments WHERE delegate_id = ? AND status = 'active')
+              OR (c.is_public = TRUE AND k.is_sensitive = FALSE AND c.status IN ('new', 'assigned', 'in_progress'))) ",
             [$delegateId]
         );
 
@@ -116,7 +117,8 @@ final class DelegateController
               WHERE a.concern_id = ? AND a.status = 'active' AND d.user_id = ?",
             [$concern['id'], $user['id']]
         );
-        if (!$holdsIt && !in_array($user['role'], Auth::LEADERS, true)) {
+        $sharedPublicConcern = (bool) $concern['is_public'] && !(bool) $concern['is_sensitive'] && Concerns::isOpen($concern);
+        if (!$holdsIt && !$sharedPublicConcern && !in_array($user['role'], Auth::LEADERS, true)) {
             throw new HttpError(403, 'This concern is not assigned to you');
         }
         if ($concern['status'] === 'closed') {

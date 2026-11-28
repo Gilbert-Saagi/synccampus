@@ -196,10 +196,10 @@ async function delegateView() {
         <div class="kpi alert"><small>Overdue</small><div class="v">${mine.overdue}</div></div>
         <div class="kpi"><small>Student satisfaction</small><div class="v">${mine.avg_satisfaction == null ? "–" : mine.avg_satisfaction + "/5"}</div></div>
       </div>` : ""}</div>
-    <div class="card"><h2>My assigned concerns</h2>
-      <p class="sub">Highest priority first. Replies to the student appear on their tracking page; internal notes stay within the Guild.
+    <div class="card"><h2>My concerns</h2>
+      <p class="sub">Your assigned concerns and all open public concerns are shown here for staff to help with. Replies to the student appear on their tracking page; internal notes stay within the Guild.
       Mark a concern resolved when it is fixed – the student then confirms or reopens it.</p></div>` +
-    (rows.map(delegateCard).join("") || '<div class="card muted">Nothing is assigned to you right now.</div>') + accountCard();
+    (rows.map(delegateCard).join("") || '<div class="card muted">No assigned or open public concerns right now.</div>') + accountCard();
   bindAccountCard();
 
   $("#available").onchange = (e) => call("/delegate/availability", { method: "POST", body: { available: e.target.checked } });
