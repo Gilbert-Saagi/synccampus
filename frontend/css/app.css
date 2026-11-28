@@ -171,6 +171,7 @@ header.top.admin{background:var(--slate)}
 .ws-chip{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:#F1ECEC;color:var(--slate);border-left:3px solid #C9BFC0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ws-chip-event{border-left-color:#257de0;background:#EAF2FC}
 .ws-chip-deadline{border-left-color:#f47230;background:#FDEFE7}
+.ws-chip-note{border-left-color:#7A1426;background:#F8E9EC}
 .ws-chip-announcement,.ws-chip-media{border-left-color:#00b894;background:#E5F7F2}
 .ws-chip-live{border-left-color:var(--green);background:#E7F4EC;color:#24603A}
 .ws-legend-row{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
@@ -218,6 +219,9 @@ header.top.admin{background:var(--slate)}
 .ws-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .ws-cal-head{background:#F8F4F3;padding:8px;font-size:12px;color:var(--mute);text-align:center;border-bottom:1px solid var(--line)}
 .ws-day{min-height:96px;padding:6px;border-right:1px solid #F1ECEC;border-bottom:1px solid #F1ECEC;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ws-cal button.ws-day{width:100%;font:inherit;text-align:left;color:inherit;background:#fff;cursor:pointer}
+.ws-cal button.ws-day:hover{background:#FFF7F0}
+.ws-note{border-top:1px solid var(--line);padding:14px 0}.ws-note p{white-space:normal;margin:8px 0}
 .ws-day:nth-child(7n){border-right:0}
 .ws-day.other{background:#FBF9F8;color:#B8ACAE}
 .ws-day.today .ws-day-n{background:var(--navy);color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center}

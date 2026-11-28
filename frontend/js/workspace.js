@@ -17,6 +17,7 @@ const ICON_PATHS = {
   overview: "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z",
   projects: "M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  notebook: "M5 3h14v18H5zM8 7h8M8 11h8M8 15h6",
   updates: "M3 11v2l13 5V6zM16 9a3 3 0 0 1 0 6M6 14l1 5h3l-1-4",
   surveys: "M5 20V10M12 20V4M19 20v-7",
   suggestions: "M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5V16h8v-2.5A6 6 0 0 0 12 3z",
@@ -32,6 +33,7 @@ const VIEWS = [
   { id: "overview", label: "Overview", sub: "How the Guild's work is going at a glance." },
   { id: "projects", label: "Projects", sub: "Projects and the tasks that make them up." },
   { id: "calendar", label: "Calendar", sub: "Meetings, events and due dates." },
+  { id: "notebook", label: "Notebook", sub: "Private notes saved in this browser. Link a note to a calendar date." },
   { id: "updates", label: "Updates", sub: "Announcements, events and media links, for staff or for students." },
   { id: "surveys", label: "Surveys", sub: "Ask students a question and see the results.", leader: true },
   { id: "suggestions", label: "Suggestions", sub: "Anonymous ideas from students.", leader: true },
@@ -133,7 +135,7 @@ const currentView = () => {
 };
 
 function renderNav() {
-  $("#wsNav").innerHTML = visibleViews().map((v) => `<a href="#${v.id}" data-nav="${v.id}">${icon(v.id)}<span>${v.label}</span></a>`).join("");
+  $("#wsNav").innerHTML = `<a href="/staff/" title="Concern dashboard and priority queue">${icon("concerns")}<span>Concerns</span></a>` + visibleViews().map((v) => `<a href="#${v.id}" data-nav="${v.id}">${icon(v.id)}<span>${v.label}</span></a>`).join("");
 }
 
 function show() {
@@ -162,8 +164,15 @@ function calendarEntries() {
       if (task.due_at && task.status !== "completed") entries.push({ at: task.due_at, title: task.title + " (task due)", kind: "deadline", where: task.assigned_to || "" });
     }
   }
+  for (const note of calendarNotes()) entries.push({ at: `${note.date}T12:00:00`, title: note.title, kind: "note", where: note.text || "", noteId: note.id });
   return entries.sort((a, b) => new Date(a.at) - new Date(b.at));
 }
+
+const notebookKey = () => `saagi_notebook_${me?.id || "staff"}`;
+function notebookNotes() { try { return JSON.parse(localStorage.getItem(notebookKey())) || []; } catch { return []; } }
+const calendarNotesKey = () => `saagi_calendar_notes_${me?.id || "staff"}`;
+function calendarNotes() { try { return JSON.parse(localStorage.getItem(calendarNotesKey())) || []; } catch { return []; } }
+let pendingNoteDate = "", pendingNotebookId = "";
 
 /* ---------- charts ---------- */
 
@@ -326,23 +335,31 @@ const RENDER = {
     for (let i = 0; i < 42; i++) {
       const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
       const list = byDay.get(key(d)) || [];
-      cells += `<div class="ws-day${d.getMonth() !== month ? " other" : ""}${key(d) === today ? " today" : ""}">
+      cells += `<button type="button" class="ws-day${d.getMonth() !== month ? " other" : ""}${key(d) === today ? " today" : ""}" data-note-date="${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}" aria-label="Add note for ${d.toLocaleDateString()}">
           <span class="ws-day-n">${d.getDate()}</span>
           ${list.slice(0, 3).map((e) => `<span class="ws-chip ws-chip-${e.kind}" title="${esc(e.title)}">${esc(e.title)}</span>`).join("")}
-          ${list.length > 3 ? `<small class="muted">+${list.length - 3} more</small>` : ""}</div>`;
+          ${list.length > 3 ? `<small class="muted">+${list.length - 3} more</small>` : ""}</button>`;
     }
     const monthEntries = entries.filter((e) => new Date(e.at).getMonth() === month && new Date(e.at).getFullYear() === year);
     return `<section class="ws-card">
         <div class="ws-card-head"><h2>${first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h2>
           <div class="actions"><button class="btn sm alt" data-month="-1" aria-label="Previous month">‹</button>
           <button class="btn sm alt" data-month="0">Today</button><button class="btn sm alt" data-month="1" aria-label="Next month">›</button></div></div>
-        <div class="ws-legend-row"><span class="ws-chip ws-chip-event">Meeting / event</span><span class="ws-chip ws-chip-announcement">Announcement</span><span class="ws-chip ws-chip-deadline">Deadline</span></div>
+        <p class="sub">Select a date to add a personal note. Notes are also listed in your Notebook.</p>
+        <div class="ws-legend-row"><span class="ws-chip ws-chip-event">Meeting / event</span><span class="ws-chip ws-chip-announcement">Announcement</span><span class="ws-chip ws-chip-deadline">Deadline</span><span class="ws-chip ws-chip-note">Your note</span></div>
         <div class="ws-cal">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<b class="ws-cal-head">${d}</b>`).join("")}${cells}</div>
       </section>
       <section class="ws-card"><h2>This month</h2>
         ${monthEntries.map((e) => `<div class="ws-activity"><span class="ws-date"><b>${new Date(e.at).getDate()}</b><small>${new Date(e.at).toLocaleDateString(undefined, { weekday: "short" })}</small></span>
           <span><b>${esc(e.title)}</b><small class="muted">${new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${e.where ? " · " + esc(e.where) : ""}</small></span></div>`).join("") || '<p class="muted">Nothing this month.</p>'}
       </section>`;
+  },
+
+  notebook() {
+    const notes = notebookNotes();
+    return `<section class="ws-card"><h2>Staff notebook</h2><p class="sub">Notes are saved on this device and are only visible in this browser.</p>
+      <form id="notebookForm" class="ws-inline"><input name="title" required maxlength="120" placeholder="Note title"><textarea name="text" required maxlength="5000" placeholder="Write a note"></textarea><button class="btn">Add note</button></form>
+      ${notes.length ? notes.map(n => `<article class="ws-note"><div class="ws-card-head"><b>${esc(n.title)}</b><small class="muted">${fmtDate(n.updated)}</small></div><p>${esc(n.text).replace(/\n/g,"<br>")}</p>${n.date ? `<a class="more" href="#calendar" data-notebook-date="${esc(n.date)}">Calendar: ${new Date(n.date+"T12:00:00").toLocaleDateString()}</a>` : `<button class="btn sm alt" data-link-note="${esc(n.id)}">Link to calendar</button>`}<button class="btn sm alt" data-delete-note="${esc(n.id)}">Delete</button></article>`).join("") : '<p class="muted">No notes yet.</p>'}</section>`;
   },
 
   updates() {
@@ -463,6 +480,12 @@ const BIND = {
         show();
       };
     });
+    $$('[data-note-date]').forEach(b => b.onclick = () => { pendingNoteDate = b.dataset.noteDate; openDialog("calendarNote"); });
+  },
+  notebook() {
+    $("#notebookForm").onsubmit = e => { e.preventDefault(); const f=new FormData(e.target); const notes=notebookNotes(); notes.unshift({id:crypto.randomUUID(),title:f.get("title"),text:f.get("text"),updated:new Date().toISOString(),date:null}); localStorage.setItem(notebookKey(),JSON.stringify(notes)); show(); };
+    $$('[data-delete-note]').forEach(b=>b.onclick=()=>{localStorage.setItem(notebookKey(),JSON.stringify(notebookNotes().filter(n=>n.id!==b.dataset.deleteNote)));show();});
+    $$('[data-link-note]').forEach(b=>b.onclick=()=>{ pendingNotebookId=b.dataset.linkNote; pendingNoteDate=""; openDialog("calendarNote"); });
   },
   surveys() {
     $$("[data-publish]").forEach((b) => (b.onclick = () => act(() => call(`/leader/surveys/${b.dataset.publish}/publish`, { method: "PATCH" }))));
@@ -509,6 +532,11 @@ const ITEM_FORM = (kind) => `
   </div>`;
 
 const DIALOGS = {
+  calendarNote: {
+    title: "Add calendar note",
+    form: () => `<label>Title</label><input name="title" required maxlength="120" placeholder="e.g. Cultural Day"><label>Date</label><input name="date" type="date" required value="${esc(pendingNoteDate)}"><label>Note</label><textarea name="text" maxlength="2000" placeholder="Details, time or reminders"></textarea>`,
+    save: (f) => { const title=f.get("title"), date=f.get("date"), text=f.get("text"); const notes=calendarNotes(); notes.push({id:crypto.randomUUID(),title,date,text}); localStorage.setItem(calendarNotesKey(),JSON.stringify(notes)); if(pendingNotebookId){ const book=notebookNotes(); const note=book.find(n=>n.id===pendingNotebookId); if(note){note.date=date; note.updated=new Date().toISOString(); localStorage.setItem(notebookKey(),JSON.stringify(book));} } pendingNoteDate=""; pendingNotebookId=""; return Promise.resolve(); },
+  },
   item: { title: "New workspace item", form: () => ITEM_FORM("announcement"), save: saveItem },
   project: { title: "New project", form: () => ITEM_FORM("project"), save: saveItem },
   event: { title: "New meeting or event", form: () => ITEM_FORM("event"), save: saveItem },
