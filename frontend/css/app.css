@@ -76,6 +76,7 @@ header.top .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decor
 .two{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}@media(max-width:860px){.two{grid-template-columns:1fr}}
 .know{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:860px){.know{grid-template-columns:1fr 1fr}}@media(max-width:520px){.know{grid-template-columns:1fr}}
 .know div{background:#fff;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:12px;padding:14px}.know b{color:var(--navy);display:block;margin-bottom:3px}.know span{font-size:13px;color:var(--mute)}
+.presentation-card{display:flex;align-items:center;justify-content:space-between;gap:16px;border-left:4px solid var(--amber)}.presentation-card .sub{margin:4px 0 0}.presentation-card .btn{flex:none}@media(max-width:560px){.presentation-card{align-items:flex-start;flex-direction:column}}
 a.more{color:var(--blue);font-weight:600;text-decoration:none}
 footer.site{background:var(--navy);color:#cfd9f5;padding:26px 18px;display:flex;gap:30px;justify-content:space-between;flex-wrap:wrap;margin-top:30px}
 footer.site b{color:#fff}footer.site .muted{color:#aebbe0;font-size:12.5px;max-width:460px;display:inline-block;margin-top:4px}
