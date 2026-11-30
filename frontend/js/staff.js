@@ -95,6 +95,19 @@ async function leaderView() {
   };
   $$("[data-accept]").forEach((b) => (b.onclick = () => assign(b.dataset.cid, b.dataset.accept)));
   $$("[data-assign]").forEach((b) => (b.onclick = () => assign(b.dataset.assign, $("#sel" + b.dataset.assign).value)));
+  $$('[data-leader-update]').forEach((form) => {
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const f = new FormData(form), err = $("[data-update-error]", form);
+      err.textContent = "";
+      try {
+        await call(`/delegate/concerns/${form.dataset.leaderUpdate}/update`, { method: "POST", body: {
+          message: f.get("message"), visibility: f.get("visibility"), status: f.get("status") || null,
+        } });
+        await leaderView();
+      } catch (error) { err.textContent = error.message; }
+    };
+  });
   $$("details[data-explain]").forEach((d) => d.addEventListener("toggle", () => d.open && explain(d), { once: true }));
   bindAccountCard();
 }
@@ -122,7 +135,11 @@ function queueRow(c) {
     <td>${c.related_reports ? `<span class="pill">${c.related_reports} related</span><br><small>about ${c.group_students} students in total</small>` : "–"}</td>
     <td>${holder}<br><select id="sel${c.id}" class="assign-select">${options}</select>
       <button class="btn sm alt" data-assign="${c.id}"${options ? "" : " disabled"}>${c.assigned_to ? "Reassign" : "Assign"}</button></td>
-    <td>${fmtAge(c.age_hours)}</td></tr>`;
+    <td>${fmtAge(c.age_hours)}<details class="leader-update"><summary>Reply / update</summary>
+      <form data-leader-update="${c.id}"><textarea name="message" required minlength="2" maxlength="3000" placeholder="Write a reply or internal update"></textarea>
+        <select name="visibility"><option value="private">Reply to student</option>${c.is_sensitive ? "" : '<option value="public">Public reply</option>'}<option value="internal">Internal note</option></select>
+        <select name="status"><option value="">Keep status</option><option value="in_progress">Mark in progress</option><option value="resolved">Mark resolved</option></select>
+        <button class="btn sm">Post update</button> <span class="err" data-update-error></span></form></details></td></tr>`;
 }
 
 function workloadBar(w) {

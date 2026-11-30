@@ -235,6 +235,7 @@ final class LeaderController
             'safety_flag' => (bool) $c['safety_flag'],
             'academic_impact' => (bool) $c['academic_impact'],
             'financial_impact' => (bool) $c['financial_impact'],
+            'is_sensitive' => (bool) $c['is_sensitive'],
             'assigned_to' => $assignedTo,
             'recommended' => $assignedTo === null ? ($pool->recommend($c)[0] ?? null) : null,
         ];
